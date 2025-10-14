@@ -1,6 +1,6 @@
-# iTrackHabit Backend
+# iTrackHabit Backend API
 
-A Supabase-powered backend for the iTrackHabit mobile application.
+A secure, production-ready backend API for the iTrackHabit mobile application built with Node.js, Express, and Supabase.
 
 ## Overview
 
@@ -141,13 +141,37 @@ All tables use RLS policies to ensure users can only access their own data:
 - Supports email/password authentication
 - Can be extended with OAuth providers (Google, Apple, etc.)
 
+## Mock Data Generation
+
+This backend includes comprehensive mock data generation for testing:
+
+### Generate Mock Data Only
+```bash
+npm run generate-mock-data
+```
+
+### Populate Database with Mock Data
+```bash
+npm run populate-database
+```
+
+### What's Included in Mock Data
+- **50 test users** with realistic profiles and subscription statuses
+- **300+ habits** across 8 categories (Health, Productivity, Learning, etc.)
+- **2 years of tracking history** with realistic completion patterns
+- **Social features**: friend connections, challenges, and participants  
+- **Achievement system**: 25 different badge types with progress tracking
+- **Realistic patterns**: Weekend completion variations, habit-specific completion rates
+
 ## Development Scripts
 
-- `npm run dev` - Start Supabase locally
-- `npm run stop` - Stop local Supabase
-- `npm run reset` - Reset local database
+- `npm run supabase:start` - Start Supabase locally
+- `npm run supabase:stop` - Stop local Supabase
+- `npm run supabase:reset` - Reset local database
 - `npm run migrate` - Apply migrations
 - `npm run seed` - Run seed data
+- `npm run generate-mock-data` - Generate mock data only
+- `npm run populate-database` - Fill database with comprehensive test data
 - `npm run generate-types` - Generate TypeScript types
 - `npm run deploy` - Deploy to production
 

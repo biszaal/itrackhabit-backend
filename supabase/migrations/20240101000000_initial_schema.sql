@@ -37,6 +37,7 @@ CREATE TABLE public.habits (
 CREATE TABLE public.habit_progress (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
   habit_id UUID REFERENCES public.habits(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES public.users(id) ON DELETE CASCADE NOT NULL,
   date DATE NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('done', 'skip', 'partial')),
   current_value DECIMAL,
@@ -45,7 +46,7 @@ CREATE TABLE public.habit_progress (
   notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  UNIQUE(habit_id, date)
+  UNIQUE(habit_id, user_id, date)
 );
 
 -- Friends table
@@ -93,6 +94,7 @@ CREATE TABLE public.challenge_progress (
 CREATE INDEX idx_habits_user_id ON public.habits(user_id);
 CREATE INDEX idx_habits_created_at ON public.habits(created_at);
 CREATE INDEX idx_habit_progress_habit_id ON public.habit_progress(habit_id);
+CREATE INDEX idx_habit_progress_user_id ON public.habit_progress(user_id);
 CREATE INDEX idx_habit_progress_date ON public.habit_progress(date);
 CREATE INDEX idx_habit_progress_habit_date ON public.habit_progress(habit_id, date);
 CREATE INDEX idx_friends_user_id ON public.friends(user_id);
@@ -135,41 +137,17 @@ CREATE POLICY "Users can delete their own habits" ON public.habits
   FOR DELETE USING (auth.uid() = user_id);
 
 -- Habit progress policies
-CREATE POLICY "Users can view progress for their own habits" ON public.habit_progress
-  FOR SELECT USING (
-    EXISTS (
-      SELECT 1 FROM public.habits 
-      WHERE habits.id = habit_progress.habit_id 
-      AND habits.user_id = auth.uid()
-    )
-  );
+CREATE POLICY "Users can view their own progress" ON public.habit_progress
+  FOR SELECT USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can create progress for their own habits" ON public.habit_progress
-  FOR INSERT WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.habits 
-      WHERE habits.id = habit_progress.habit_id 
-      AND habits.user_id = auth.uid()
-    )
-  );
+CREATE POLICY "Users can create their own progress" ON public.habit_progress
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update progress for their own habits" ON public.habit_progress
-  FOR UPDATE USING (
-    EXISTS (
-      SELECT 1 FROM public.habits 
-      WHERE habits.id = habit_progress.habit_id 
-      AND habits.user_id = auth.uid()
-    )
-  );
+CREATE POLICY "Users can update their own progress" ON public.habit_progress
+  FOR UPDATE USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete progress for their own habits" ON public.habit_progress
-  FOR DELETE USING (
-    EXISTS (
-      SELECT 1 FROM public.habits 
-      WHERE habits.id = habit_progress.habit_id 
-      AND habits.user_id = auth.uid()
-    )
-  );
+CREATE POLICY "Users can delete their own progress" ON public.habit_progress
+  FOR DELETE USING (auth.uid() = user_id);
 
 -- Friends policies
 CREATE POLICY "Users can view their own friendships" ON public.friends

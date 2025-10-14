@@ -1,39 +1,102 @@
 {
   "name": "itrackhabit-backend",
   "version": "1.0.0",
-  "description": "Supabase backend for iTrackHabit app",
-  "main": "index.js",
   "type": "module",
+  "description": "Supabase backend for iTrackHabit app",
+  "main": "api/index.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
+    "start": "NODE_ENV=production node src/server.js",
+    "dev": "NODE_ENV=development nodemon src/server.js",
+    "test": "jest --testPathPattern=tests/ --verbose",
+    "test:watch": "jest --testPathPattern=tests/ --watch",
+    "test:coverage": "jest --testPathPattern=tests/ --coverage",
+    "test:auth": "jest tests/test_auth.js --verbose",
+    "test:habits": "jest tests/test_habits.js --verbose",
+    "test:friends": "jest tests/test_friends.js --verbose",
+    "test:challenges": "jest tests/test_challenges.js --verbose",
+    "test:working": "jest tests/test_simple.js tests/test_basic.js tests/test_essential.js --verbose",
+    "test:simplified": "jest tests/test_simplified.js --verbose",
+    "check-duplicates": "node scripts/check-duplicate-habits.js",
+    "fix-duplicates": "node scripts/fix-duplicate-habits.js",
+    "prevent-duplicates": "node scripts/prevent-duplicate-habits.js",
+    "reset-db": "node scripts/reset-and-seed.js",
+    "complete-reset": "node scripts/complete-reset.js",
+    "manual-reset": "node scripts/manual-reset.js",
+    "sql-reset": "node scripts/sql-reset.js",
+    "create-test-data": "node scripts/create-test-data.js",
+    "force-reset": "node scripts/force-reset.js",
+    "simple-seed": "node scripts/simple-seed.js",
+    "direct-populate": "node scripts/direct-populate.js",
+    "check-db": "node scripts/check-database.js",
+    "complete-populate": "node scripts/complete-populate.js",
+    "aggressive-clear": "node scripts/aggressive-clear.js",
+    "populate-remaining": "node scripts/populate-remaining.js",
+    "simple-populate": "node scripts/simple-populate.js",
+    "minimal-populate": "node scripts/minimal-populate.js",
+    "full-populate": "node scripts/full-populate.js",
+    "working-populate": "node scripts/working-populate.js",
+    "create-demo-user": "node scripts/create-demo-user.js",
+    "check-demo-user": "node scripts/check-demo-user.js",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",
     "supabase:status": "supabase status",
     "generate-types": "supabase gen types typescript --local > types/database.ts",
     "migrate": "supabase db push",
-    "seed": "node scripts/seed.js",
-    "test": "jest",
-    "test-connection": "node scripts/test-connection.js",
     "deploy": "supabase db push --linked",
     "functions:serve": "supabase functions serve",
     "functions:deploy": "supabase functions deploy"
   },
-  "keywords": ["supabase", "habits", "tracking", "react-native"],
+  "keywords": [
+    "supabase",
+    "habits",
+    "tracking",
+    "react-native"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",
-    "express": "^4.18.2",
     "cors": "^2.8.5",
-    "dotenv": "^16.3.1"
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.0.1",
+    "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
+    "@babel/core": "^7.24.7",
+    "@babel/preset-env": "^7.24.7",
     "@types/node": "^20.10.0",
+    "babel-jest": "^29.7.0",
     "jest": "^29.7.0",
-    "typescript": "^5.3.0",
     "nodemon": "^3.0.2",
-    "supabase": "^1.142.0"
+    "supertest": "^6.3.3",
+    "supabase": "^1.142.0",
+    "typescript": "^5.3.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.js",
+      "**/__tests__/**/*.js"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/**/*.d.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 70,
+        "functions": 70,
+        "lines": 70,
+        "statements": 70
+      }
+    },
+    "transform": {
+      "^.+\\.js$": "babel-jest"
+    },
+    "transformIgnorePatterns": [
+      "node_modules/(?!(@supabase|express|cors|dotenv|express-rate-limit|jsonwebtoken)/)"
+    ]
   }
 }
