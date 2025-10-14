@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Supabase backend for iTrackHabit app",
-  "main": "api/index.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "NODE_ENV=production node src/server.js",
-    "dev": "NODE_ENV=development nodemon src/server.js",
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
     "test": "jest --testPathPattern=tests/ --verbose",
     "test:watch": "jest --testPathPattern=tests/ --watch",
     "test:coverage": "jest --testPathPattern=tests/ --coverage",
@@ -98,5 +98,8 @@
     "transformIgnorePatterns": [
       "node_modules/(?!(@supabase|express|cors|dotenv|express-rate-limit|jsonwebtoken)/)"
     ]
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
