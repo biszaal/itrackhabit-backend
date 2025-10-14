@@ -1,4 +1,4 @@
-// Vercel serverless function - simplified version
+// Standalone Vercel serverless function - no external dependencies
 export default function handler(req, res) {
   // Enable CORS
   res.setHeader('Access-Control-Allow-Credentials', true);
