@@ -1,82 +1,106 @@
-import express from 'express';
-import cors from 'cors';
-import rateLimit from 'express-rate-limit';
-import jwt from 'jsonwebtoken';
 import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
 
-// Load environment variables
-dotenv.config();
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-// Initialize Supabase client
+// Initialize Supabase client with environment variables
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('Missing Supabase environment variables');
-  process.exit(1);
-}
+// Create Supabase client
+const supabase = supabaseUrl && supabaseServiceKey 
+  ? createClient(supabaseUrl, supabaseServiceKey)
+  : null;
 
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+export default function handler(req, res) {
+  // Enable CORS
+  res.setHeader('Access-Control-Allow-Credentials', true);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader('Access-Control-Allow-Headers', 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization');
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later.',
-});
-app.use(limiter);
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    message: 'iTrackHabit Backend API',
-    timestamp: new Date().toISOString()
-  });
-});
-
-// Auth middleware
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: 'Access token required' });
+  if (req.method === 'OPTIONS') {
+    res.status(200).end();
+    return;
   }
 
-  jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key', (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: 'Invalid token' });
-    }
-    req.user = user;
-    next();
-  });
-};
+  // Health check endpoint
+  if (req.url === '/health' || req.url === '/api/health') {
+    return res.status(200).json({
+      status: 'ok',
+      message: 'iTrackHabit Backend API',
+      timestamp: new Date().toISOString(),
+      supabase: supabase ? 'connected' : 'not configured'
+    });
+  }
 
-// Routes
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    message: 'iTrackHabit Backend API',
-    timestamp: new Date().toISOString()
-  });
-});
+  // Check if Supabase is configured
+  if (!supabase) {
+    return res.status(500).json({
+      error: 'Backend not configured',
+      message: 'Missing Supabase environment variables',
+      required: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']
+    });
+  }
 
-// User routes
-app.get('/api/users/profile', authenticateToken, async (req, res) => {
+  // Handle different routes
+  const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+  
+  // User routes
+  if (pathname === '/api/users/profile' && req.method === 'GET') {
+    return handleUserProfile(req, res);
+  }
+  
+  // Habits routes
+  if (pathname === '/api/habits' && req.method === 'GET') {
+    return handleGetHabits(req, res);
+  }
+  
+  if (pathname === '/api/habits' && req.method === 'POST') {
+    return handleCreateHabit(req, res);
+  }
+  
+  // Progress routes
+  if (pathname.startsWith('/api/habits/') && pathname.endsWith('/progress') && req.method === 'GET') {
+    return handleGetProgress(req, res);
+  }
+  
+  if (pathname.startsWith('/api/habits/') && pathname.endsWith('/progress') && req.method === 'POST') {
+    return handleCreateProgress(req, res);
+  }
+  
+  // Friends routes
+  if (pathname === '/api/friends' && req.method === 'GET') {
+    return handleGetFriends(req, res);
+  }
+  
+  // Challenges routes
+  if (pathname === '/api/challenges' && req.method === 'GET') {
+    return handleGetChallenges(req, res);
+  }
+
+  // Default response
+  res.status(404).json({
+    error: 'Not Found',
+    message: 'Endpoint not found',
+    available: [
+      'GET /health',
+      'GET /api/health',
+      'GET /api/users/profile',
+      'GET /api/habits',
+      'POST /api/habits',
+      'GET /api/habits/:id/progress',
+      'POST /api/habits/:id/progress',
+      'GET /api/friends',
+      'GET /api/challenges'
+    ]
+  });
+}
+
+// Helper functions for each route
+async function handleUserProfile(req, res) {
   try {
     const { data, error } = await supabase
       .from('users')
       .select('*')
-      .eq('id', req.user.id)
+      .eq('id', 'demo-user-id') // For demo purposes
       .single();
 
     if (error) throw error;
@@ -84,32 +108,31 @@ app.get('/api/users/profile', authenticateToken, async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-// Habits routes
-app.get('/api/habits', authenticateToken, async (req, res) => {
+async function handleGetHabits(req, res) {
   try {
     const { data, error } = await supabase
       .from('habits')
       .select('*')
-      .eq('user_id', req.user.id)
+      .eq('user_id', 'demo-user-id') // For demo purposes
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-app.post('/api/habits', authenticateToken, async (req, res) => {
+async function handleCreateHabit(req, res) {
   try {
     const { name, description, target_value, category, color, is_time_based } = req.body;
     
     const { data, error } = await supabase
       .from('habits')
       .insert({
-        user_id: req.user.id,
+        user_id: 'demo-user-id', // For demo purposes
         name,
         description,
         target_value,
@@ -117,57 +140,55 @@ app.post('/api/habits', authenticateToken, async (req, res) => {
         color,
         is_time_based
       })
-      .select()
-      .single();
+      .select();
 
     if (error) throw error;
-    res.status(201).json(data);
+    res.status(201).json(data[0]);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-// Progress routes
-app.get('/api/habits/:id/progress', authenticateToken, async (req, res) => {
+async function handleGetProgress(req, res) {
   try {
+    const habitId = req.url.split('/')[3]; // Extract habit ID from URL
     const { data, error } = await supabase
       .from('habit_progress')
       .select('*')
-      .eq('habit_id', req.params.id)
-      .eq('user_id', req.user.id)
+      .eq('habit_id', habitId)
+      .eq('user_id', 'demo-user-id') // For demo purposes
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-app.post('/api/habits/:id/progress', authenticateToken, async (req, res) => {
+async function handleCreateProgress(req, res) {
   try {
+    const habitId = req.url.split('/')[3]; // Extract habit ID from URL
     const { value, notes } = req.body;
     
     const { data, error } = await supabase
       .from('habit_progress')
       .insert({
-        habit_id: req.params.id,
-        user_id: req.user.id,
+        habit_id: habitId,
+        user_id: 'demo-user-id', // For demo purposes
         value,
         notes
       })
-      .select()
-      .single();
+      .select();
 
     if (error) throw error;
-    res.status(201).json(data);
+    res.status(201).json(data[0]);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-// Friends routes
-app.get('/api/friends', authenticateToken, async (req, res) => {
+async function handleGetFriends(req, res) {
   try {
     const { data, error } = await supabase
       .from('friendships')
@@ -175,17 +196,16 @@ app.get('/api/friends', authenticateToken, async (req, res) => {
         *,
         friend:friendships!friendships_friend_id_fkey(*)
       `)
-      .eq('user_id', req.user.id);
+      .eq('user_id', 'demo-user-id'); // For demo purposes
 
     if (error) throw error;
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
+}
 
-// Challenges routes
-app.get('/api/challenges', authenticateToken, async (req, res) => {
+async function handleGetChallenges(req, res) {
   try {
     const { data, error } = await supabase
       .from('challenges')
@@ -193,11 +213,8 @@ app.get('/api/challenges', authenticateToken, async (req, res) => {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
-});
-
-// Catch-all handler for Vercel
-export default app;
+}

@@ -1,9 +1,9 @@
-const express = require('express');
-const cors = require('cors');
-const rateLimit = require('express-rate-limit');
-const jwt = require('jsonwebtoken');
-const { createClient } = require('@supabase/supabase-js');
-require('dotenv').config();
+const express = require("express");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+const jwt = require("jsonwebtoken");
+const { createClient } = require("@supabase/supabase-js");
+require("dotenv").config();
 
 const app = express();
 
@@ -12,7 +12,7 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('Missing Supabase environment variables');
+  console.error("Missing Supabase environment variables");
   process.exit(1);
 }
 
@@ -26,53 +26,57 @@ app.use(express.json());
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again later.',
+  message: "Too many requests from this IP, please try again later.",
 });
 app.use(limiter);
 
 // Health check endpoint
-app.get('/health', (req, res) => {
+app.get("/health", (req, res) => {
   res.json({
-    status: 'ok',
-    message: 'iTrackHabit Backend API',
-    timestamp: new Date().toISOString()
+    status: "ok",
+    message: "iTrackHabit Backend API",
+    timestamp: new Date().toISOString(),
   });
 });
 
 // Auth middleware
 const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
 
   if (!token) {
-    return res.status(401).json({ error: 'Access token required' });
+    return res.status(401).json({ error: "Access token required" });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key', (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: 'Invalid token' });
+  jwt.verify(
+    token,
+    process.env.JWT_SECRET || "your-secret-key",
+    (err, user) => {
+      if (err) {
+        return res.status(403).json({ error: "Invalid token" });
+      }
+      req.user = user;
+      next();
     }
-    req.user = user;
-    next();
-  });
+  );
 };
 
 // Routes
-app.get('/api/health', (req, res) => {
+app.get("/api/health", (req, res) => {
   res.json({
-    status: 'ok',
-    message: 'iTrackHabit Backend API',
-    timestamp: new Date().toISOString()
+    status: "ok",
+    message: "iTrackHabit Backend API",
+    timestamp: new Date().toISOString(),
   });
 });
 
 // User routes
-app.get('/api/users/profile', authenticateToken, async (req, res) => {
+app.get("/api/users/profile", authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', req.user.id)
+      .from("users")
+      .select("*")
+      .eq("id", req.user.id)
       .single();
 
     if (error) throw error;
@@ -83,13 +87,13 @@ app.get('/api/users/profile', authenticateToken, async (req, res) => {
 });
 
 // Habits routes
-app.get('/api/habits', authenticateToken, async (req, res) => {
+app.get("/api/habits", authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('habits')
-      .select('*')
-      .eq('user_id', req.user.id)
-      .order('created_at', { ascending: false });
+      .from("habits")
+      .select("*")
+      .eq("user_id", req.user.id)
+      .order("created_at", { ascending: false });
 
     if (error) throw error;
     res.json(data);
@@ -98,12 +102,13 @@ app.get('/api/habits', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/habits', authenticateToken, async (req, res) => {
+app.post("/api/habits", authenticateToken, async (req, res) => {
   try {
-    const { name, description, target_value, category, color, is_time_based } = req.body;
-    
+    const { name, description, target_value, category, color, is_time_based } =
+      req.body;
+
     const { data, error } = await supabase
-      .from('habits')
+      .from("habits")
       .insert({
         user_id: req.user.id,
         name,
@@ -111,7 +116,7 @@ app.post('/api/habits', authenticateToken, async (req, res) => {
         target_value,
         category,
         color,
-        is_time_based
+        is_time_based,
       })
       .select()
       .single();
@@ -124,14 +129,14 @@ app.post('/api/habits', authenticateToken, async (req, res) => {
 });
 
 // Progress routes
-app.get('/api/habits/:id/progress', authenticateToken, async (req, res) => {
+app.get("/api/habits/:id/progress", authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('habit_progress')
-      .select('*')
-      .eq('habit_id', req.params.id)
-      .eq('user_id', req.user.id)
-      .order('created_at', { ascending: false });
+      .from("habit_progress")
+      .select("*")
+      .eq("habit_id", req.params.id)
+      .eq("user_id", req.user.id)
+      .order("created_at", { ascending: false });
 
     if (error) throw error;
     res.json(data);
@@ -140,17 +145,17 @@ app.get('/api/habits/:id/progress', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/habits/:id/progress', authenticateToken, async (req, res) => {
+app.post("/api/habits/:id/progress", authenticateToken, async (req, res) => {
   try {
     const { value, notes } = req.body;
-    
+
     const { data, error } = await supabase
-      .from('habit_progress')
+      .from("habit_progress")
       .insert({
         habit_id: req.params.id,
         user_id: req.user.id,
         value,
-        notes
+        notes,
       })
       .select()
       .single();
@@ -163,15 +168,17 @@ app.post('/api/habits/:id/progress', authenticateToken, async (req, res) => {
 });
 
 // Friends routes
-app.get('/api/friends', authenticateToken, async (req, res) => {
+app.get("/api/friends", authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('friendships')
-      .select(`
+      .from("friendships")
+      .select(
+        `
         *,
         friend:friendships!friendships_friend_id_fkey(*)
-      `)
-      .eq('user_id', req.user.id);
+      `
+      )
+      .eq("user_id", req.user.id);
 
     if (error) throw error;
     res.json(data);
@@ -181,12 +188,12 @@ app.get('/api/friends', authenticateToken, async (req, res) => {
 });
 
 // Challenges routes
-app.get('/api/challenges', authenticateToken, async (req, res) => {
+app.get("/api/challenges", authenticateToken, async (req, res) => {
   try {
     const { data, error } = await supabase
-      .from('challenges')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .from("challenges")
+      .select("*")
+      .order("created_at", { ascending: false });
 
     if (error) throw error;
     res.json(data);
