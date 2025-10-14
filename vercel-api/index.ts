@@ -8,8 +8,8 @@ import {
   LoginRequest,
   RegisterRequest,
   CreateHabitRequest
-} from '../types/index';
-import { ApiService } from '../services/ApiService';
+} from '../types/index.js';
+import { ApiService } from '../services/ApiService.js';
 
 export default function handler(req: ApiRequest, res: ApiResponse): void {
   const apiService = ApiService.getInstance();

@@ -9,7 +9,7 @@ import {
   LoginRequest,
   RegisterRequest,
   CreateHabitRequest
-} from '../types/index';
+} from '../types/index.js';
 
 export class ApiService {
   private static instance: ApiService;
